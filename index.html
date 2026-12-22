@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shirin Tort: buyurtma</title>
+<meta name="claude:search" content="Bayram tortiga buyurtma berish demo sahifasi. Tort, vazn va sana tanlanadi, narx hisoblanadi va buyurtma matni tayyorlanadi.">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#14332c;--muted:#55716a;--accent:#b3204d;--line:#c9d8d3;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f201c;--card:#17302a;--ink:#e6f2ee;--muted:#9bb8b0;--accent:#ff7da0;--line:#2d4c44;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f201c;--card:#17302a;--ink:#e6f2ee;--muted:#9bb8b0;--accent:#ff7da0;--line:#2d4c44;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:20px 16px}
+h1{font-size:28px;margin:0}h2{font-size:18px;margin:24px 0 8px}
+p{color:var(--muted);margin:4px 0}
+.cake{display:flex;justify-content:space-between;gap:12px;width:100%;margin:8px 0;padding:14px;background:var(--card);color:inherit;border:2px solid var(--line);border-radius:12px;font:inherit;text-align:left;cursor:pointer}
+.cake[aria-pressed="true"]{border-color:var(--accent)}
+.cake small{display:block;color:var(--muted)}
+label{display:block;margin:10px 0}
+input,select,textarea{display:block;width:100%;margin-top:4px;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.send{width:100%;padding:15px;border:0;border-radius:12px;background:var(--accent);color:var(--bg);font:700 17px system-ui,sans-serif;cursor:pointer}
+#total{font-size:22px;font-weight:700;margin:16px 0 8px}
+#out{white-space:pre-wrap;background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:14px;margin-top:16px}
+.snow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.snow i{position:absolute;top:-20px;font-style:normal;color:var(--muted);opacity:.5;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
+.sky{position:relative;height:150px;margin-bottom:12px;border-radius:16px;overflow:hidden;background:linear-gradient(#0b1e3d,#24477a);font-weight:800}
+.sky b{position:absolute;left:50%;top:50%;translate:-50% -50%}
+.old{font-size:44px;color:#a9bbd6;animation:go 6s ease-in infinite}
+.new{font-size:64px;color:#ffd76a;text-shadow:0 0 18px #ffb300;animation:come 6s ease-out infinite}
+@keyframes go{0%{opacity:1;transform:none}55%,100%{opacity:0;transform:translateY(-55px) scale(.1)}}
+@keyframes come{0%,25%{opacity:0;transform:translateY(60px) scale(.2)}65%,92%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}.sky b{animation:none}.old{opacity:.5;margin-top:-50px;font-size:24px}}
+.trees{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 8px;font-size:30px}
+.trees span:nth-child(1),.trees span:nth-child(6){font-size:52px}
+.forest{text-align:center;font-size:40px;margin-top:20px}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main>
+<div class="sky" role="img" aria-label="2026 yil uzoqlashib, 2027 yil yaqinlashmoqda"><b class="old">2026</b><b class="new">2027</b><div class="trees" aria-hidden="true"><span>🎄</span><span>🎄</span><span></span><span></span><span>🎄</span><span>🎄</span></div></div>
+<h1>Shirin Tort 🎄</h1>
+<p>Yangi yil tortini oldindan buyurtma qiling.</p>
+<h2>Tortni tanlang</h2>
+<div id="list"></div>
+<form id="f">
+<label>Vazni<select id="kg"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+<label>Qaysi kunga<input id="date" type="date" min="2026-12-23" max="2027-01-10" required></label>
+<label>Tortdagi yozuv<input id="text" maxlength="40" placeholder="Yangi yilingiz bilan!"></label>
+<label>Telefon<input id="tel" type="tel" required pattern="\+?[0-9 ]{9,17}" placeholder="+998 90 123 45 67"></label>
+<div id="total" aria-live="polite"></div>
+<button class="send">Buyurtma berish</button>
+</form>
+<div id="out" role="status" hidden></div>
+<div class="forest" aria-hidden="true">🎄🎄🎁🎄🎄</div>
+</main>
+<script>
+const cakes=[["🍫","Shokoladli","Shokolad kremli",140000],["🍓","Qulupnayli","Yengil qaymoqli",160000],["🍯","Asalli","Klassik medovik",120000]];
+let sel=0;
+const $=id=>document.getElementById(id);
+const som=n=>n.toLocaleString("ru-RU")+" so‘m";
+const total=()=>cakes[sel][3]*$("kg").value;
+function draw(){
+  $("list").innerHTML=cakes.map((c,i)=>`<button type="button" class="cake" aria-pressed="${i===sel}" data-i="${i}"><span>${c[0]} <b>${c[1]}</b><small>${c[2]}</small></span><span>${som(c[3])}/kg</span></button>`).join("");
+  $("total").textContent="Jami: "+som(total());
+}
+$("list").onclick=e=>{const b=e.target.closest(".cake");if(b){sel=+b.dataset.i;draw();$("out").hidden=true}};
+$("kg").onchange=draw;
+$("f").oninput=()=>$("out").hidden=true;
+$("f").onsubmit=e=>{
+  e.preventDefault();
+  const tg=window.Telegram?.WebApp;
+  if(tg&&tg.platform!=="unknown"){
+    tg.sendData(JSON.stringify({cake:sel,kg:+$("kg").value,date:$("date").value,text:$("text").value,tel:$("tel").value}));
+    return;
+  }
+  $("out").textContent=`Demo: buyurtma hech qayerga yuborilmadi. Sotuvchi mana bunday xabar oladi:\n\n🎂 ${cakes[sel][1]}, ${$("kg").value} kg\n📅 ${$("date").value}\n✍️ ${$("text").value||"yozuvsiz"}\n📞 ${$("tel").value}\n💰 ${som(total())}`;
+  $("out").hidden=false;
+  $("out").scrollIntoView({behavior:"smooth"});
+};
+draw();
+for(let i=0;i<30;i++){const s=document.createElement("i");s.textContent="❄";s.style.cssText=`left:${Math.random()*100}%;font-size:${10+Math.random()*14}px;animation-duration:${7+Math.random()*8}s;animation-delay:-${Math.random()*15}s`;$("snow").append(s)}
+</script>
+</body>
+</html>
